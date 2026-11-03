@@ -79,6 +79,10 @@ return {
 					"markdownlint-cli2",
 					"shfmt",
 					"shellcheck",
+					-- Ada: AdaCore's language server. mason-lspconfig 2.1 has no mapping
+					-- for ada_ls, so it is installed here and enabled in lspconfig.lua.
+					-- Needs gcc-ada on the system (sudo pacman -S gcc-ada) to find Ada.Text_IO etc.
+					"ada-language-server",
 				},
 				auto_update = false,
 				run_on_start = true,

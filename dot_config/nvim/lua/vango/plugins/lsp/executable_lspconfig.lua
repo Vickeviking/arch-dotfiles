@@ -158,6 +158,7 @@ return {
 			"bashls", -- sh/bash/zsh, with shellcheck diagnostics
 			"taplo", -- TOML: Cargo.toml, pyproject.toml
 			"dockerls",
+			"ada_ls", -- Ada (realtidssystem); binary from mason's ada-language-server
 		}
 
 		-- Per-server handlers
@@ -350,6 +351,21 @@ return {
 					"package.json",
 					".git"
 				),
+			})
+		end
+
+		-- The stock ada_ls root pattern lets .git beat *.gpr, which makes ~/school
+		-- the project root. Prefer a project file or alire.toml, and otherwise
+		-- the file's own folder, never the whole repo.
+		handlers["ada_ls"] = function()
+			setup_server("ada_ls", {
+				capabilities = caps,
+				root_dir = function(bufnr, on_dir)
+					local root = vim.fs.root(bufnr, function(name)
+						return name == "alire.toml" or name:match("%.gpr$") ~= nil
+					end)
+					on_dir(root or vim.fs.dirname(vim.api.nvim_buf_get_name(bufnr)))
+				end,
 			})
 		end
 
