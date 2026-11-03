@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Roblox
+Comment=Roblox via Sober (Lumber Tycoon 2, etc.)
+Exec=flatpak run org.vinegarhq.Sober
+Icon=org.vinegarhq.Sober
+Terminal=false
+Categories=Game;
+StartupWMClass=sober

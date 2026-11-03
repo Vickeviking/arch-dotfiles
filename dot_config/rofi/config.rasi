@@ -39,3 +39,15 @@
 @theme "~/.config/rofi/themes/KooL_style-11-Win11-list-dark.rasi"
 // desk-theme colors, must stay below the last @theme line
 @import "~/.config/themes/current/colors.rasi"
+
+/* selection must be visible: theme's black-on-black fixed 2026-11-03 */
+element selected, element selected.normal {
+  background-color: @t-panel;
+  border: 0px 0px 0px 4px solid;
+  border-color: @t-accent;
+  border-radius: 12px;
+}
+element-text selected, element-text selected.normal {
+  background-color: transparent;
+  text-color: @t-accent;
+}
