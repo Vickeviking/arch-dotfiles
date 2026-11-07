@@ -416,6 +416,16 @@
 	"tooltip": true,
 },
 
+"custom/stay_awake": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.config/hypr/scripts/StayAwake.sh status",
+	"interval": 60,
+	"signal": 12,
+	"on-click": "$HOME/.config/hypr/scripts/StayAwake.sh toggle",
+	"tooltip": true,
+},
+
 "custom/shutdown_timer": {
 	"format": "{}",
 	"return-type": "json",

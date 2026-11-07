@@ -72,6 +72,8 @@ window#waybar.empty #window { padding: 0; margin: 0; }
 #custom-spektra { color: @t-accent2; }
 #custom-arcturon_server { color: @t-accent; }
 #custom-shutdown_timer { color: @t-muted; }
+#custom-stay_awake { padding: 0 6px; color: @t-muted; }
+#custom-stay_awake.on { color: @t-accent; }
 #custom-pomodoro { color: @t-muted; padding: 0 6px; }
 #custom-pomodoro.focus { color: @t-accent; }
 #custom-pomodoro.break { color: @t-ok; }
