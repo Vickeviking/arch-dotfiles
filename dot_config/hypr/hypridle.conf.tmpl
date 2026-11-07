@@ -94,7 +94,7 @@ listener {
 
 # Turn off screen 
 listener {
-    timeout = 10800                           # 3 hours
+    timeout = 2100                            # 35 min: screen off 5 min after the lock (was 3 h, 2026-11-07)
     on-timeout = hyprctl dispatch dpms off  # command to run when timeout has passed
     on-resume = hyprctl dispatch dpms on    # command to run when activity is detected after timeout has fired.
 }
