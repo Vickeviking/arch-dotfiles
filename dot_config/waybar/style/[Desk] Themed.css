@@ -118,8 +118,8 @@ window#waybar.empty #window { padding: 0; margin: 0; }
 #battery.warning { color: @t-accent; }
 #battery.critical:not(.charging) { color: @t-alert; }
 #backlight, #custom-night_light, #custom-battery_conservation { color: @t-muted; }
-#idle_inhibitor { color: @t-muted; }
-#idle_inhibitor.activated { color: @t-accent; }
+#idle_inhibitor, #custom-caffeine { color: @t-muted; }
+#idle_inhibitor.activated, #custom-caffeine.activated { color: @t-accent; }
 #custom-swaync, #custom-dot_update { color: @t-text; }
 #custom-power { color: @t-alert; padding-right: 9px; }
 #tray > .needs-attention { background: @t-alert; border-radius: 6px; }

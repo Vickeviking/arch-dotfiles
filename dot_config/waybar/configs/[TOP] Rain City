@@ -81,7 +81,7 @@
 	"group/audio",
 	"group/mobo_drawer",
 	"group/desk_laptop",
-	"idle_inhibitor",
+	"custom/caffeine",
 	"group/notify",
 	"custom/power",
 	],

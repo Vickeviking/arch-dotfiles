@@ -6,7 +6,15 @@
 /* IMPORTANT, be mindful with , or ". else waybar will not start */
 
 {
-
+"custom/caffeine": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.local/bin/desk-caffeine status",
+	"interval": 30,
+	"signal": 13,
+	"on-click": "$HOME/.local/bin/desk-caffeine toggle",
+	"tooltip": true
+},
 "custom/spektra": {
 	"format": "{}",
 	"return-type": "json",
