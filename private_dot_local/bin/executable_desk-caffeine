@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Coffee toggle in waybar (replaces the built-in idle_inhibitor, 2026-11-08): holds a systemd idle lock named
-# desk-caffeine, which hypridle respects (screen stays on), and which the AI WAR LAB autopilot reads as
+# desk-caffeine, a sleep-only lock since 2026-11-09 (screen saver, lock and dpms still run), and which the AI WAR LAB autopilot reads as
 # "Viktor lets the GPU train" (off = maybe gaming: it starts nothing).
 #   desk-caffeine toggle | on | off | status (waybar json)
 pidf="${XDG_RUNTIME_DIR:-/run/user/$UID}/desk-caffeine.pid"
 running() { [[ -f $pidf ]] && grep -qa desk-caffeine "/proc/$(cat "$pidf")/cmdline" 2>/dev/null; }
 case "$1" in
-  on)  running || setsid bash -c 'echo $$ > "$0"; exec systemd-inhibit --what=idle --who=desk-caffeine --why="Coffee in waybar" --mode=block sleep infinity' "$pidf" >/dev/null 2>&1 &
+  on)  running || setsid bash -c 'echo $$ > "$0"; exec systemd-inhibit --what=sleep --who=desk-caffeine --why="Coffee in waybar: no sleep while WAR LAB trains (screen saver and lock still run)" --mode=block sleep infinity' "$pidf" >/dev/null 2>&1 &
        sleep 0.3; pkill -RTMIN+13 waybar ;;
   off) running && kill "$(cat "$pidf")"; rm -f "$pidf"; pkill -RTMIN+13 waybar ;;
   toggle) if running; then "$0" off; else "$0" on; fi ;;
   status|*)
-    if running; then printf '{"text":" ","class":"activated","tooltip":"Kaffe på: skärmen släcks inte, WAR LAB-autopiloten får träna"}\n'
-    else printf '{"text":" ","class":"deactivated","tooltip":"Kaffe av: skärmen kan släckas, WAR LAB-autopiloten startar inget"}\n'; fi ;;
+    if running; then printf '{"text":" ","class":"activated","tooltip":"Kaffe på: datorn somnar inte och WAR LAB-autopiloten får träna (skärmsläckare och lås funkar som vanligt)"}\n'
+    else printf '{"text":" ","class":"deactivated","tooltip":"Kaffe av: WAR LAB-autopiloten startar inget"}\n'; fi ;;
 esac
