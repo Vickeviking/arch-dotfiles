@@ -7,10 +7,13 @@ pidf="${XDG_RUNTIME_DIR:-/run/user/$UID}/desk-caffeine.pid"
 running() { [[ -f $pidf ]] && grep -qa desk-caffeine "/proc/$(cat "$pidf")/cmdline" 2>/dev/null; }
 case "$1" in
   on)  running || setsid bash -c 'echo $$ > "$0"; exec systemd-inhibit --what=sleep --who=desk-caffeine --why="Coffee in waybar: no sleep while WAR LAB trains (screen saver and lock still run)" --mode=block sleep infinity' "$pidf" >/dev/null 2>&1 &
-       sleep 0.3; pkill -RTMIN+13 waybar ;;
+       sleep 0.3; pkill -RTMIN+13 waybar
+       # Blobboll tränar dygnet runt så länge kaffet är på (vakten pausar själv när kaffet stängs av)
+       bb="$HOME/dev/project/fun-projects/blobboll/bin/blobboll-coffee"
+       [[ -x $bb ]] && setsid "$bb" >/dev/null 2>&1 < /dev/null & ;;
   off) running && kill "$(cat "$pidf")"; rm -f "$pidf"; pkill -RTMIN+13 waybar ;;
   toggle) if running; then "$0" off; else "$0" on; fi ;;
   status|*)
-    if running; then printf '{"text":" ","class":"activated","tooltip":"Kaffe på: datorn somnar inte och WAR LAB-autopiloten får träna (skärmsläckare och lås funkar som vanligt)"}\n'
-    else printf '{"text":" ","class":"deactivated","tooltip":"Kaffe av: WAR LAB-autopiloten startar inget"}\n'; fi ;;
+    if running; then printf '{"text":" ","class":"activated","tooltip":"Kaffe på: datorn somnar inte, Blobboll och WAR LAB-autopiloten får träna (skärmsläckare och lås funkar som vanligt)"}\n'
+    else printf '{"text":" ","class":"deactivated","tooltip":"Kaffe av: Blobboll pausas, WAR LAB-autopiloten startar inget"}\n'; fi ;;
 esac
