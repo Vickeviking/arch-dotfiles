@@ -20,7 +20,7 @@ return {
 			virtual_text = {
 				spacing = 4,
 				prefix = "●",
-				severity = { min = vim.diagnostic.severity.ERROR },
+				severity = { min = vim.diagnostic.severity.WARN }, -- warnings too (e.g. `a == b;` used as an assignment)
 			},
 			signs = true,
 			underline = true,
