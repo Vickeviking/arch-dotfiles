@@ -171,3 +171,13 @@ bind("SUPER SHIFT", "Z", ws_send_group(0), { description = "Move window to group
 bind("SUPER SHIFT", "X", ws_send_group(1), { description = "Move window to group Skola" })
 bind("SUPER SHIFT", "C", ws_send_group(2), { description = "Move window to group Kod" })
 bind("SUPER SHIFT", "V", ws_send_group(3), { description = "Move window to group Media" })
+
+-- SUPER+§ walks through the groups (Allmänt → Skola → Kod → Media → Allmänt), SUPER+SHIFT+§ walks back.
+local function ws_cycle(step)
+  return function()
+    local cg = ws_where()
+    ws_group((cg + step) % 4)()
+  end
+end
+bind("SUPER", "code:49", ws_cycle(1), { description = "Next workspace group (§)" })
+bind("SUPER SHIFT", "code:49", ws_cycle(-1), { description = "Previous workspace group (§)" })
