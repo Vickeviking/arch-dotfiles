@@ -55,6 +55,7 @@
 
 "modules-left": [
 	"group/app_drawer",
+	"custom/ws_group",
 	"hyprland/workspaces#rw",
 	"hyprland/window",
 	],

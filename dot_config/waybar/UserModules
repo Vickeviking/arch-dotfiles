@@ -6,6 +6,14 @@
 /* IMPORTANT, be mindful with , or ". else waybar will not start */
 
 {
+"custom/ws_group": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.local/bin/desk-wsgroup",
+	"interval": 2,
+	"signal": 15,
+	"tooltip": true
+},
 "custom/caffeine": {
 	"format": "{}",
 	"return-type": "json",

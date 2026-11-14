@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Waybar: which workspace group is active (Allmänt 1-10, Skola 11-20, Kod 21-30, Media 31-40).
+id=$(hyprctl activeworkspace -j 2>/dev/null | python3 -c 'import sys,json; print(json.load(sys.stdin).get("id",1))' 2>/dev/null)
+[[ $id =~ ^[0-9]+$ ]] || id=1
+(( id < 1 )) && id=1
+names=(Allmänt Skola Kod Media)
+keys=(Z X C V)
+g=$(( (id - 1) / 10 )); slot=$(( (id - 1) % 10 + 1 ))
+name=${names[$g]:-Grupp $g}
+printf '{"text":"%s %s","tooltip":"Workspace group %s, workspace %s\\nSuper+Z Allmänt · Super+X Skola · Super+C Kod · Super+V Media\\nSuper+1..0 inside the group","class":"g%s"}\n' "$name" "$slot" "$name" "$slot" "$g"
