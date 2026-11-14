@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Waybar: the workspaces of the CURRENT group only (Allmänt 1-10, Skola 11-20, Kod 21-30, Media 31-40).
+
+The stock hyprland/workspaces module lists every workspace, so every group looked like it held the same
+windows. This prints one JSON line per change (listens on Hyprland's event socket): slots 1-5 always,
+further slots when they hold windows or are active, each with the window icons from ModulesWorkspaces.
+"""
+import json, os, re, socket, subprocess, sys, time
+
+RT = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+SIG = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+NAMES = ["Allmänt", "Skola", "Kod", "Media"]
+EVENTS = ("workspace", "focusedmon", "openwindow", "closewindow", "movewindow", "windowtitle", "createworkspace",
+          "destroyworkspace", "activespecial")
+
+
+def rules():
+    """(kind, regex, icon) from the #rw module's window-rewrite table, plus the default icon."""
+    out, default = [], " "
+    try:
+        txt = open(os.path.expanduser("~/.config/waybar/ModulesWorkspaces"), encoding="utf-8").read()
+        block = txt.split('"hyprland/workspaces#rw"', 1)[1]
+        block = re.split(r'\n"hyprland/workspaces', block, maxsplit=1)[0]
+        m = re.search(r'"window-rewrite-default"\s*:\s*"(.*?)"', block)
+        if m:
+            default = m.group(1)
+        for kind, rx, icon in re.findall(r'"(class|title)<(.+?)>"\s*:\s*"(.*?)"', block):
+            try:
+                out.append((kind, re.compile(rx, re.I), icon))
+            except re.error:
+                pass
+    except (OSError, IndexError):
+        pass
+    return out, default
+
+
+RULES, DEFAULT = rules()
+
+
+def icon(c):
+    for kind, rx, ic in RULES:
+        if rx.search(c.get(kind) or ""):
+            return ic.strip()
+    return DEFAULT.strip()
+
+
+def hypr(what):
+    try:
+        return json.loads(subprocess.run(["hyprctl", "-j", what], capture_output=True, text=True, timeout=3).stdout)
+    except Exception:
+        return None
+
+
+def render():
+    act = hypr("activeworkspace") or {}
+    aid = act.get("id", 1)
+    if not isinstance(aid, int) or aid < 1:
+        aid = 1
+    g = (aid - 1) // 10
+    per = {}
+    for c in hypr("clients") or []:
+        wid = (c.get("workspace") or {}).get("id", 0)
+        if g * 10 < wid <= g * 10 + 10 and c.get("mapped", True):
+            per.setdefault(wid - g * 10, []).append(icon(c))
+    parts, tips = [], []
+    for slot in range(1, 11):
+        wins = per.get(slot, [])
+        active = slot == (aid - 1) % 10 + 1
+        if slot > 5 and not wins and not active:
+            continue
+        label = (f"{slot} " + " ".join(wins)).strip()
+        if active:
+            parts.append(f"<span weight='bold' underline='single'>{label}</span>")
+        else:
+            parts.append(f"<span alpha='{'80%' if wins else '40%'}'>{label}</span>")
+        if wins:
+            tips.append(f"{slot}: {len(wins)} window{'s' if len(wins) != 1 else ''}")
+    name = NAMES[g] if g < len(NAMES) else f"Grupp {g}"
+    tip = f"{name} ({g * 10 + 1}-{g * 10 + 10})" + ("\\n" + "\\n".join(tips) if tips else "\\nempty")
+    print(json.dumps({"text": "   ".join(parts), "tooltip": tip.replace("\\n", "\n"), "class": f"g{g}"}), flush=True)
+
+
+def main():
+    render()
+    while True:
+        try:
+            s = socket.socket(socket.AF_UNIX)
+            s.connect(f"{RT}/hypr/{SIG}/.socket2.sock")
+            buf = b""
+            while True:
+                data = s.recv(4096)
+                if not data:
+                    break
+                buf += data
+                *lines, buf = buf.split(b"\n")
+                if any(l.decode("utf-8", "ignore").startswith(EVENTS) for l in lines):
+                    time.sleep(0.03)
+                    render()
+        except OSError:
+            pass
+        time.sleep(2)
+        render()
+
+
+if __name__ == "__main__":
+    main()

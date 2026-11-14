@@ -6,6 +6,13 @@
 /* IMPORTANT, be mindful with , or ". else waybar will not start */
 
 {
+"custom/ws_strip": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.local/bin/desk-wsstrip",
+	"restart-interval": 5,
+	"tooltip": true
+},
 "custom/ws_group": {
 	"format": "{}",
 	"return-type": "json",
