@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Serverläge: EN knapp i waybar (Viktor 2026-11-17: "kanske räcker med en som får datorn att bete sig som en
+# server ... som även tillåter screen saver"). Ersätter kaffet, stay awake, Arcturon-servern och sändningsknappen.
+#
+# På:  datorn somnar inte (sömn och locket blockeras; skärmsläckare, lås och skärm av går som vanligt)
+#      + Arcturons lokala server (API :8000, web :5173).
+# Av:  Arcturon stannar, datorn får somna.
+# 2026-12-03 (Viktor): Blobboll-träningen och OBS-sändningen startas INTE längre av serverläget.
+#
+#   desk-server toggle | on | off | status (waybar json) | stream (pausa/fortsätt bara sändningen)
+lock=desk-server
+pidf="${XDG_RUNTIME_DIR:-/run/user/$UID}/$lock.pid"
+bb="$HOME/dev/project/fun-projects/blobboll"
+uv="$(command -v uv || echo "$HOME/.local/bin/uv")"
+SIG=11
+units=(arcturon-api.service arcturon-web.service)
+
+running() { [[ -f $pidf ]] && grep -qa "$lock" "/proc/$(cat "$pidf")/cmdline" 2>/dev/null; }
+bar() { pkill -RTMIN+$SIG waybar 2>/dev/null || true; }
+obs() { (cd "$bb" && JAX_PLATFORMS=cpu timeout 90 "$uv" run python -m blobboll.sandning.obs "$@" >/dev/null 2>&1); }
+
+# äldre knappar som serverläget ersätter: släpp deras lås så att inget blir kvar
+old_off() {
+  # bara låsen (desk-caffeine off skulle också stänga sändningen)
+  "$HOME/.config/hypr/scripts/StayAwake.sh" off >/dev/null 2>&1
+  local n tp
+  for n in desk-train desk-caffeine; do
+    tp="${XDG_RUNTIME_DIR:-/run/user/$UID}/$n.pid"
+    [[ -f $tp ]] && grep -qa "$n" "/proc/$(cat "$tp")/cmdline" 2>/dev/null && kill "$(cat "$tp")"; rm -f "$tp"
+  done
+}
+
+net_rates() {
+  # nätverkets fart sedan förra anropet (waybar frågar var 5:e sekund)
+  local f="${XDG_RUNTIME_DIR:-/run/user/$UID}/desk-server.net" now rx tx
+  now=$(date +%s.%N)
+  read -r rx tx < <(python3 -c '
+r = t = 0
+for line in open("/proc/net/dev").readlines()[2:]:
+    name, data = line.split(":", 1)
+    if name.strip().startswith(("lo", "docker", "veth", "br-", "tailscale", "virbr")):
+        continue
+    f = data.split(); r += int(f[0]); t += int(f[8])
+print(r, t)')
+  if [[ -f $f ]]; then
+    read -r t0 rx0 tx0 < "$f"
+    python3 -c "
+import sys
+dt=max(0.5,$now-$t0); f=lambda b: f'{b/1e6:.1f} MB/s' if b>=1e6 else f'{b/1e3:.0f} kB/s'
+print(f'Nät: ↓ {f(($rx-$rx0)/dt)}  ↑ {f(($tx-$tx0)/dt)}')"
+  fi
+  echo "$now $rx $tx" > "$f"
+}
+
+case "$1" in
+  on)
+    old_off
+    running || setsid bash -c 'echo $$ > "$0"; exec systemd-inhibit --what=sleep:handle-lid-switch --who=desk-server --why="Serverläge i waybar: AI-träning, Arcturon och Blobboll-sändningen (skärmsläckare och lås går som vanligt)" --mode=block sleep infinity' "$pidf" >/dev/null 2>&1 &
+    sleep 0.3
+    systemctl --user start "${units[@]}"
+    bar ;;
+  off)
+    running && kill "$(cat "$pidf")"; rm -f "$pidf"
+    systemctl --user stop "${units[@]}"
+    bar ;;
+  toggle) if running; then "$0" off; else "$0" on; fi ;;
+  stream) bar ;;   # 2026-12-03: sändningen är borttagen (Viktor), högerklick gör inget
+  status|*)
+    lines=()
+    if running; then text="󰒋"; cls="on"; lines+=("Serverläge PÅ: datorn somnar inte (skärmsläckaren går)")
+    else text="󰒎"; cls="off"; lines+=("Serverläge av: datorn får somna"); fi
+    s=$(systemctl --user is-active arcturon-api.service 2>/dev/null); lines+=("Arcturon lokalt: ${s:-?}")
+    n=$(net_rates); [[ -n $n ]] && lines+=("$n")
+    lines+=("Klick = serverläge på/av")
+    [[ $cls == on ]] && [[ $(printf '%s\n' "${lines[@]}") == *LIVE* ]] && cls="live"
+    tip=$(printf '%s\n' "${lines[@]}" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().rstrip("\n")))')
+    printf '{"text":"%s","class":"%s","tooltip":%s}\n' "$text" "$cls" "$tip" ;;
+esac
