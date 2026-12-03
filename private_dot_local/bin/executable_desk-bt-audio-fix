@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# desk-bt-audio-fix: repair audio after resume from suspend.
+# After a wake, WirePlumber sometimes loses every device (only filter sinks left)
+# or a Bluetooth headset comes back in HFP call mode (8 kHz mono) with no A2DP offered.
+# Runs as the desk-bt-audio-fix user service; listens to logind PrepareForSleep.
+# `desk-bt-audio-fix --check` runs one repair pass now.
+
+log() { echo "desk-bt-audio-fix: $*"; }
+
+restart_audio() {
+	log "no hardware sinks, restarting the audio stack"
+	systemctl --user restart wireplumber pipewire pipewire-pulse
+	sleep 4
+}
+
+reconnect() {
+	log "reconnecting $1 to get A2DP back"
+	bluetoothctl disconnect "$1" >/dev/null
+	sleep 3
+	bluetoothctl connect "$1" >/dev/null
+	sleep 6
+}
+
+# connected Bluetooth devices that can play music (A2DP Audio Sink UUID)
+bt_audio_devices() {
+	bluetoothctl devices Connected | awk '{print $2}' | while read -r mac; do
+		bluetoothctl info "$mac" | grep -q '0000110b-' && echo "$mac"
+	done
+}
+
+# one repair pass; prints nothing and returns 0 when everything looks right
+repair() {
+	local ok=0
+	if ! pactl -f json list sinks | jq -e 'any(.[]; .name | test("^(alsa|bluez)_output"))' >/dev/null; then
+		restart_audio
+		ok=1
+	fi
+	local mac card profile available
+	for mac in $(bt_audio_devices); do
+		card="bluez_card.${mac//:/_}"
+		read -r profile available < <(pactl -f json list cards | jq -r --arg c "$card" \
+			'.[] | select(.name == $c) | [.active_profile, (.profiles | to_entries | map(select(.value.available).key) | join(","))] | @tsv')
+		case "$profile" in
+		a2dp*) continue ;;
+		esac
+		if [ -z "$profile" ]; then
+			# connected in BlueZ but WirePlumber never made a card for it
+			restart_audio
+			reconnect "$mac"
+		elif [[ ",$available," == *,a2dp-sink,* ]]; then
+			log "$card was on $profile, switching to a2dp-sink"
+			pactl set-card-profile "$card" a2dp-sink
+		else
+			reconnect "$mac"
+		fi
+		ok=1
+	done
+	return $ok
+}
+
+# the headset can take a while to reconnect after a wake: check a few times
+after_resume() {
+	local i
+	for i in 1 2 3 4 5 6; do
+		sleep 10
+		repair && [ "$i" -ge 3 ] && return
+	done
+}
+
+if [ "$1" = --check ]; then
+	repair && log "audio looks fine"
+	exit 0
+fi
+
+gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 |
+	while read -r line; do
+		case "$line" in
+		*PrepareForSleep*false*) after_resume & ;;
+		esac
+	done
