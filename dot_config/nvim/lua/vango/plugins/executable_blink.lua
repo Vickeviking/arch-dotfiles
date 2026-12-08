@@ -1,7 +1,6 @@
 -- Completion: blink.cmp (replaced nvim-cmp 2026-10-17, same keys and feel).
--- The popup follows codeium's mode (codeium.lua, Space wn): in multi-line mode
--- (the default) it stays hidden and codeium's ghost text leads; C-Space shows
--- it. In single-line mode it pops up as you type.
+-- The popup shows as you type (Codeium removed 2026-12-08; it used to own
+-- ghost text and keep this menu hidden). C-Space toggles it by hand.
 return {
 	{
 		"saghen/blink.cmp",
@@ -24,16 +23,13 @@ return {
 				["<C-Space>"] = { "show", "show_documentation", "hide_documentation" },
 				["<C-e>"] = { "hide", "fallback" },
 				["<Tab>"] = { "accept", "snippet_forward", "fallback" },
-				-- with the menu closed, S-Tab falls through to codeium's ghost-text accept
 				["<S-Tab>"] = { "select_next", "snippet_backward", "fallback" },
 			},
 			completion = {
 				list = { max_items = 50, selection = { preselect = false, auto_insert = false } },
 				menu = {
 					border = "rounded",
-					auto_show = function()
-						return vim.g.vango_completion_popup == true
-					end,
+					auto_show = true,
 					draw = { columns = { { "kind_icon" }, { "label", "label_description", gap = 1 }, { "kind" } } },
 				},
 				-- framed doc panel with a max size: it used to sprawl edge to edge (Viktor 2026-10-11)
@@ -43,7 +39,7 @@ return {
 					window = { border = "rounded", max_width = 80, max_height = 20 },
 				},
 				accept = { auto_brackets = { enabled = true } },
-				ghost_text = { enabled = false }, -- codeium owns ghost text
+				ghost_text = { enabled = false },
 			},
 			signature = { enabled = true, window = { border = "rounded" } },
 			sources = {
