@@ -55,7 +55,6 @@
 
 "modules-left": [
 	"group/app_drawer",
-	"custom/ws_group",
 	"custom/ws_strip",
 	"hyprland/window",
 	],
@@ -67,9 +66,9 @@
 	"custom/playerctl",
 	"clock",
 	"custom/pomodoro",
-	"custom/sam",
-	"custom/arcturon_server",
-	"custom/stay_awake",
+	
+	"custom/server_mode",
+	
 	"custom/shutdown_timer",
 	],
 
@@ -78,11 +77,11 @@
 	"custom/desk_camera",
 	"custom/desk_updates",
 	"tray",
-	"network#speed",
+	"network#compact",
 	"group/audio",
 	"group/mobo_drawer",
 	"group/desk_laptop",
-	"custom/caffeine",
+	
 	"group/notify",
 	"custom/power",
 	],

@@ -21,6 +21,27 @@
 	"signal": 15,
 	"tooltip": true
 },
+"custom/server_mode": {
+	"format": "{}",
+	"return-type": "json",
+	"exec": "$HOME/.local/bin/desk-server status",
+	"interval": 10,
+	"signal": 11,
+	"on-click": "$HOME/.local/bin/desk-server toggle",
+	"on-click-right": "$HOME/.local/bin/desk-server stream",
+	"tooltip": true
+},
+"network#compact": {
+	"interval": 2,
+	"format": "{icon}",
+	"format-wifi": "{icon}",
+	"format-ethernet": "󰌘",
+	"format-disconnected": "󰌙",
+	"format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
+	"tooltip-format-wifi": "{essid} · {signalStrength}%\n↓ {bandwidthDownBytes}  ↑ {bandwidthUpBytes}\n{ipaddr}",
+	"tooltip-format-ethernet": "{ifname}\n↓ {bandwidthDownBytes}  ↑ {bandwidthUpBytes}\n{ipaddr}",
+	"tooltip-format-disconnected": "Ingen anslutning"
+},
 "custom/caffeine": {
 	"format": "{}",
 	"return-type": "json",
