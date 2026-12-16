@@ -20,6 +20,15 @@ You are fully helpful and Viktor stays in control of both machines.
 - **Databases**: read-only queries are fine. DROP, TRUNCATE, `nuke-db`, Docker volume removal or migration reverts only when Viktor asked for exactly that in this conversation.
 - **Git**: commit when asked. Ask before every push, force-push, rebase, `reset --hard` or branch deletion. Committing or pushing to `main` needs Viktor's clear, explicit OK for that specific change.
 
+## Skills: one way of working
+
+Viktor's playbooks live in Arcturon's skill library (MCP tool `skill`, server `arcturon`), so every Claude (both accounts, both machines, claude.ai, mobile) works the same way.
+
+- **Start every session with `skill read arbetssatt`**: sources before memory, no guessing, proof before "done", and the index of which skill fits which task.
+- **Before a task, load the matching skill** (`kursassistent`, `rapportskrivning`, `inlamning`, `arcturon-utveckling`, `verkstaden`, `jobbjakt`, …). It is cheaper than exploring and gives the same answer every time.
+- **When a skill is wrong or missing something, fix it** in the same session (read it, write the whole skill back), and propose a new skill when you do something non-trivial a second time.
+- **Log every skill gap** (arcturon#209, Viktor: "we MUST have this"): each time you had to dig without a skill, or a skill you read did not help or was wrong, call `skill action=gap` (kind missing|unhelpful|wrong, topic, dug = what you dug out and where, skill), with `fixed=true` if you already fixed it. The weekly retro turns gaps into skill fixes.
+
 ## Machines
 
 Two Arch + Hyprland machines on Tailscale: this desktop and the ThinkPad (`ssh vango@vango-arch-thinkpad`, welcome to use). For system config, packages, cleanup, security or styling, use the `arch-machine` skill. Both machines should look and behave the same.
