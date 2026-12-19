@@ -4,6 +4,12 @@
 The stock hyprland/workspaces module lists every workspace, so every group looked like it held the same
 windows. This prints one JSON line per change (listens on Hyprland's event socket): slots 1-5 always,
 further slots when they hold windows or are active, each with the window icons from ModulesWorkspaces.
+
+2026-12-19 (Viktor): with an external screen plugged in, each bar shows its own slots: the laptop
+panel 1-5 (and 10 when used), the external screen 6-9, matching the placement rule in
+UserConfigs/user_settings.lua. No screen names: the panel is eDP*/LVDS*/DSI*, any other screen is
+external, so it works the same on every external screen and on both machines. The bar's own screen
+comes from WAYBAR_OUTPUT_NAME, which waybar sets for custom modules.
 """
 import json, os, re, socket, subprocess, sys, time
 
@@ -11,7 +17,23 @@ RT = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
 SIG = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
 NAMES = ["Allmänt", "Skola", "Kod", "Media"]
 EVENTS = ("workspace", "focusedmon", "openwindow", "closewindow", "movewindow", "windowtitle", "createworkspace",
-          "destroyworkspace", "activespecial")
+          "destroyworkspace", "activespecial", "monitoradded", "monitorremoved", "moveworkspace")
+OUTPUT = os.environ.get("WAYBAR_OUTPUT_NAME", "")
+
+
+def is_panel(name):
+    return re.match(r"^(eDP|LVDS|DSI)", name or "") is not None
+
+
+def my_slots(monitors):
+    """The slots this bar shows (always, used or not) and the slots it may show when used."""
+    names = [m.get("name", "") for m in monitors or [] if not m.get("disabled")]
+    docked = any(is_panel(n) for n in names) and any(not is_panel(n) for n in names)
+    if not docked or not OUTPUT:
+        return set(range(1, 6)), set(range(1, 11))
+    if is_panel(OUTPUT):
+        return set(range(1, 6)), set(range(1, 6)) | {10}
+    return set(range(6, 10)), set(range(6, 10))
 
 
 def rules():
@@ -57,6 +79,11 @@ def render():
     if not isinstance(aid, int) or aid < 1:
         aid = 1
     g = (aid - 1) // 10
+    monitors = hypr("monitors") or []
+    always, allowed = my_slots(monitors)
+    # The bold slot is the workspace this bar's own screen shows (the focused one when unknown).
+    mine = next((m for m in monitors if m.get("name") == OUTPUT), None)
+    shown = ((mine or {}).get("activeWorkspace") or {}).get("id", aid)
     per = {}
     for c in hypr("clients") or []:
         wid = (c.get("workspace") or {}).get("id", 0)
@@ -64,9 +91,11 @@ def render():
             per.setdefault(wid - g * 10, []).append(icon(c))
     parts, tips = [], []
     for slot in range(1, 11):
+        if slot not in allowed:
+            continue
         wins = per.get(slot, [])
-        active = slot == (aid - 1) % 10 + 1
-        if slot > 5 and not wins and not active:
+        active = shown == g * 10 + slot
+        if slot not in always and not wins and not active:
             continue
         label = (f"{slot} " + " ".join(wins)).strip()
         if active:
