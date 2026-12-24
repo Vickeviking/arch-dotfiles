@@ -68,5 +68,8 @@ for p in "${paths[@]}"; do [ -e "$p" ] && existing+=("$p"); done
 
 restic backup --exclude-file "$conf/excludes" --exclude-caches --one-file-system \
 	--tag nightly "${existing[@]}"
+# A run cut off when a lid closes leaves its lock behind, and forget then fails
+# every time after it. Without --remove-all this takes only stale locks.
+restic unlock
 restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
 mkdir -p "$(dirname "$stamp")" && touch "$stamp"
