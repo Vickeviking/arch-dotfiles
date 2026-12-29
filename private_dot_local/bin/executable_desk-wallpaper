@@ -46,10 +46,26 @@ case "${1:-}" in
         fi ;;
 esac
 
-# At login the timer can fire before Hyprland and its own awww-daemon are up;
-# wait for them (max 30 s) instead of racing them with a second daemon.
+# The timer can fire before anyone has logged in, and then this process never
+# gets the session's variables by itself: a daemon started like that aborts
+# (arcturon#538). So ask the user manager again each round, for up to 12 h.
+session_env() {
+    local all name value
+    all=$(systemctl --user show-environment)
+    for name in WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE DISPLAY; do
+        value=$(sed -n "s/^$name=//p" <<<"$all")
+        [[ -z $value ]] || export "$name=$value"
+    done
+}
+until hyprctl monitors >/dev/null 2>&1; do
+    (( SECONDS < 43200 )) || { echo "desk-wallpaper: nobody logged in, leaving wallpaper as is"; exit 0; }
+    sleep 2
+    session_env
+done
+# Hyprland starts its own awww-daemon; wait for it (max 30 s) instead of racing
+# it with a second one.
 for _ in $(seq 60); do
-    hyprctl monitors >/dev/null 2>&1 && pgrep -x awww-daemon >/dev/null && break
+    pgrep -x awww-daemon >/dev/null && break
     sleep 0.5
 done
 
