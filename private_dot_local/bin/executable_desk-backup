@@ -15,11 +15,12 @@ set -euo pipefail
 
 conf="$HOME/.config/desk-backup"
 pass="$conf/password"
-case "$(hostname)" in
+host=$(uname -n) # the hostname command is missing on a plain Arch
+case "$host" in
 legion-arch) target=vango-arch-thinkpad ;;
 *) target=legion-arch ;;
 esac
-export RESTIC_REPOSITORY="${RESTIC_REPOSITORY:-sftp:vango@$target:/home/vango/backups/$(hostname)}"
+export RESTIC_REPOSITORY="${RESTIC_REPOSITORY:-sftp:vango@$target:/home/vango/backups/$host}"
 export RESTIC_PASSWORD_FILE="$pass"
 
 if ! command -v restic >/dev/null; then
@@ -68,6 +69,24 @@ for p in "${paths[@]}"; do [ -e "$p" ] && existing+=("$p"); done
 
 restic backup --exclude-file "$conf/excludes" --exclude-caches --one-file-system \
 	--tag nightly "${existing[@]}"
+# One line per saved snapshot, for arcturon-agentd to send (arcturon#504).
+# Right after the backup, so a forget that fails cannot hide a good snapshot.
+# Best effort: it never fails the backup.
+note_run() {
+	local snap size
+	snap=$(restic snapshots --no-lock --json --latest 1 --host "$host" --tag nightly) || return 0
+	size=$(restic stats --no-lock --json --mode raw-data) || return 0
+	jq -cn --argjson snap "$snap" --argjson size "$size" '
+		($snap | max_by(.time)) as $s | {
+			profile: "home", destination: "primary", outcome: "succeeded",
+			snapshot_id: $s.id,
+			snapshot_bytes: $s.summary.total_bytes_processed,
+			repo_bytes: $size.total_size,
+			started_at: $s.summary.backup_start,
+			finished_at: $s.summary.backup_end
+		}' >>"$dumps/runs.jsonl" || true
+}
+note_run || true
 # A run cut off when a lid closes leaves its lock behind, and forget then fails
 # every time after it. Without --remove-all this takes only stale locks.
 restic unlock
